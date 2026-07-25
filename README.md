@@ -1,5 +1,8 @@
 # Mojo MCP
 
+**Live deployment:** `https://mojo-mcp.vercel.app/mcp`
+**OAuth discovery:** `https://mojo-mcp.vercel.app/.well-known/oauth-authorization-server`
+
 An MCP (Model Context Protocol) server about **Vatsal S. Patel** — built as a technical assessment for Mojo Web Technology. It exposes structured profile information (experience, projects, skills, education, contact) as MCP tools, a resource, and a prompt, and implements a full, self-contained **OAuth 2.1 authorization server with Dynamic Client Registration (RFC 7591)**, so any MCP client — Claude.ai, Claude Code, ChatGPT, Codex — can add it as a remote connector with no manual credential setup.
 
 ## Why a self-issued OAuth server, not a proxy
@@ -113,31 +116,32 @@ curl http://localhost:8080/.well-known/jwks.json
 
 ## Deploying to Vercel
 
+Already deployed at `https://mojo-mcp.vercel.app`, connected to this GitHub repo (pushes to `main` auto-deploy). To redeploy elsewhere or from scratch:
+
 1. Push this repo to GitHub.
-2. Import it into Vercel (New Project → your repo). Vercel auto-detects `api/index.ts` as a Node serverless function; `vercel.json` rewrites every other path to it.
+2. Import it into Vercel (New Project → your repo), or `vercel link` from the CLI. `vercel.json` sets `"framework": null` and rewrites every path to `api/index.ts` — this matters because Vercel's zero-config Express detection otherwise mistakes `src/app.ts` (which exports a factory function, not an app instance) for the entry point and fails with `Invalid export found in module`.
 3. In Project Settings → Environment Variables, set:
-   - `MCP_SIGNING_KEY_PRIVATE`, `MCP_SIGNING_KEY_PUBLIC` — from `npm run generate-keys`
-   - `MCP_SERVER_URL` — `https://<your-deployment>.vercel.app/mcp` (optional — the server derives the base URL from the request host if unset, which also works, but pinning it avoids any ambiguity behind proxies)
+   - `MCP_SIGNING_KEY_PRIVATE`, `MCP_SIGNING_KEY_PUBLIC` — from `npm run generate-keys` (generate a fresh pair for production; don't reuse a dev keypair)
+   - `MCP_SERVER_URL` — `https://<your-deployment>.vercel.app/mcp` (the server derives the base URL from the request host if unset, but pinning it avoids ambiguity behind proxies — set it after the first deploy once the domain is known, then redeploy)
    - `MCP_STATIC_TOKEN` / `OPENAI_APPS_CHALLENGE_TOKEN` — optional
-4. Deploy. Your MCP endpoint is `https://<your-deployment>.vercel.app/mcp`.
+4. Deploy (`vercel deploy --prod`).
 
 ## Connecting from MCP clients
 
 All of these discover OAuth automatically from the `WWW-Authenticate` header returned by an unauthenticated request to `/mcp`, then register themselves via DCR (`POST /register`) — no manual client setup required.
 
-**Claude.ai** — Settings → Connectors → Add custom connector → paste the `/mcp` URL → follow the browser consent prompt.
+**Claude.ai** — Settings → Connectors → Add custom connector → paste `https://mojo-mcp.vercel.app/mcp` → follow the browser consent prompt.
 
 **Claude Code**:
 ```bash
-claude mcp add --transport http mojo-profile https://<your-deployment>.vercel.app/mcp
+claude mcp add --transport http mojo-profile https://mojo-mcp.vercel.app/mcp
 ```
 Claude Code will open a browser for the OAuth consent step the first time you use it.
 
-**ChatGPT** (Developer mode connectors) — Settings → Connectors → Advanced → Developer mode → Create connector → paste the `/mcp` URL.
+**ChatGPT** (Developer mode connectors) — Settings → Connectors → Advanced → Developer mode → Create connector → paste `https://mojo-mcp.vercel.app/mcp`.
 
-**Codex CLI** — add the server under its MCP configuration (remote HTTP transport) pointing at the `/mcp` URL; Codex will run the same OAuth discovery + DCR flow on first connect.
+**Codex CLI** — add the server under its MCP configuration (remote HTTP transport) pointing at `https://mojo-mcp.vercel.app/mcp`; Codex will run the same OAuth discovery + DCR flow on first connect.
 
 ## Notes
 
 - The consent screen at `/authorize` auto-renders and auto-approves on "Allow" — there's no real user login because the data being served is public information about Vatsal, not anything sensitive. OAuth+DCR is implemented in full regardless, since that's the actual point of the assessment and what real MCP clients require to add a remote connector safely.
-- Contact links (LinkedIn/GitHub handles) in `src/data/profile.ts` are placeholders — replace with the real URLs before sharing the deployed link widely.
