@@ -38,8 +38,8 @@ export const identity = {
   location: "Ahmedabad, Gujarat, India",
   email: "vatsalpatel9393@gmail.com",
   phone: "+91 93286 59556",
-  linkedin: "https://linkedin.com/in/vatsal-patel",
-  github: "https://github.com/vatsalpatel",
+  linkedin: "https://www.linkedin.com/in/vatsal-patel-software/",
+  github: "https://github.com/Vatsal2401",
 };
 
 export const summary =
